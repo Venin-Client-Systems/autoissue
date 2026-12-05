@@ -13,7 +13,9 @@ permissions:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-latest
+    # ARM64 only (owner decision, 6 December 2026). This is GitHub's own arm64 runner:
+    # a public repository never runs on VENIN's machines.
+    runs-on: ubuntu-24.04-arm
 
     strategy:
       matrix:
@@ -45,7 +47,7 @@ jobs:
 
   e2e:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
 
     steps:
@@ -69,7 +71,7 @@ jobs:
 
   lint-commit:
     name: Lint Commit Messages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     if: github.event_name == 'pull_request'
 
     steps:

@@ -12,7 +12,9 @@ permissions:
 jobs:
   validate:
     name: Validate PR
-    runs-on: ubuntu-latest
+    # ARM64 only (owner decision, 6 December 2026). This is GitHub's own arm64 runner:
+    # a public repository never runs on VENIN's machines.
+    runs-on: ubuntu-24.04-arm
 
     steps:
       - name: Checkout code

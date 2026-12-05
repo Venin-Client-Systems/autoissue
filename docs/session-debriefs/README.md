@@ -1,6 +1,6 @@
 # Session debriefs
 
-Latest record: [2026-11-21](2026-11-21.md). Dates use Australia/Adelaide.
+Latest record: [2026-12-06](2026-12-06.md). Dates use Australia/Adelaide.
 
 Before substantive work, read the latest dated file, including every session entry, and `docs/AGENT_GUIDE.md`. Check the directory for a newer file if this link is stale. Verify the current branch, commit and working-tree status before treating historical evidence as current.
 
