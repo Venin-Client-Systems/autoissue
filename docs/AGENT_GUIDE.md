@@ -25,7 +25,7 @@ remote, oldest first, and for each one:
 Up to `executor.maxParallel` tasks run at once (default 3). Tasks in the same domain (backend +
 backend) do not run together.
 
-## Where the work lands (nothing is merged automatically)
+## Where the work lands in pull request mode
 
 Default (`executor.createPr: true`, recommended): each issue becomes **one pushed branch plus one
 open PR** against `project.baseBranch`, with `Closes #N`. Autoissue never merges. The owner (or an
@@ -106,9 +106,7 @@ autoissue resume [session-id]              # continue a paused/interrupted sessi
 autoissue stop [label]                     # stop running autoissue processes
 ```
 
-`autoissue` is a shell alias for `npx tsx ~/Developer/real-projects/autoissue/index.ts`. In a
-non-interactive shell (Codex or Claude Code tools), call that full command directly. Always pass
-`--headless` from an agent.
+Use the installed `autoissue` command in the target repository. If the command is a shell alias, a non-interactive shell may not know it. Use the built CLI directly, for example `node /path/to/autoissue/dist/index.js status`. Always pass `--headless` when running from an agent.
 
 Runs take minutes to hours. From an agent, start the command in the background, capture its output
 to a file, and wait for it to exit. Do not start a second run on the same label while one is going.
@@ -131,7 +129,7 @@ Without one, autoissue derives the repo from `origin` and uses defaults. Useful 
     "verifyCommand": "uv run pytest -q && uv run ruff check .",
     "branchTemplate": "{key}-{slug}"
   },
-  "agent": { "engines": ["codex", "claude"], "maxBudgetUsd": 5 },
+  "agent": { "engines": ["codex", "claude"], "maxBudgetUsd": 5, "yolo": false },
   "maxTotalBudgetUsd": 40
 }
 ```
@@ -150,7 +148,7 @@ Read the summary at the end of the output (or `autoissue status <label>`), and r
   green CI before merging. Autoissue never merges PRs in PR mode.
 - **Failed**: each issue and its error. Typical causes: the agent made no changes (read its
   explanation), verification still failing after the fix-up, push or PR errors, or timeout.
-  Follow the repo's own rules for failures. For example, Bastion requires a **new linked issue**
+  Follow the repo's own rules for failures. Some projects require a **new linked issue**
   before any unplanned work.
 - **Not started / paused**: which engine limits were hit and when they reset. Resume afterwards.
 
@@ -211,4 +209,4 @@ found), open a new issue in the same format and run it next, rather than growing
 
 Node 22+ (as `package.json` requires), `gh` authenticated (or `GITHUB_TOKEN`), and at least one of `codex` (logged in with
 ChatGPT) or `claude` on `PATH`. Dependencies must be installed once:
-`cd ~/Developer/real-projects/autoissue && npm ci`.
+run `npm ci` and `npm run build` from the Autoissue source directory. See the [installation steps](../README.md#run-from-source).

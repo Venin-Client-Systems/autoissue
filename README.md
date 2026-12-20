@@ -6,7 +6,7 @@
 
 > **Turn your GitHub backlog into pull requests, overnight.**
 
-Autoissue is a parallel AI code execution engine that transforms GitHub issues into production-ready pull requests. It intelligently classifies tasks by domain, schedules them for parallel execution, and runs each in an isolated git worktree to prevent conflicts.
+Autoissue turns labelled GitHub issues into pull requests. Tasks use separate worktrees. Review the changes and checks before merging. Parallel branches can still conflict.
 
 > **AI agents (Codex / Claude Code):** read [`docs/AGENT_GUIDE.md`](docs/AGENT_GUIDE.md) before running autoissue or writing issues for it.
 
@@ -15,10 +15,10 @@ Autoissue is a parallel AI code execution engine that transforms GitHub issues i
 - **🔁 Codex first, Claude fallback** - Runs each issue on Codex (ChatGPT plan usage); on a usage limit it resets the worktree and continues on Claude Code. When every engine is out, the run pauses for `autoissue resume`
 - **🎚️ Difficulty-based models** - `difficulty:simple|medium|complex` labels (or a heuristic) pick the model: luna/haiku, sol/sonnet, astra/opus
 - **✅ Verification** - Optional `verifyCommand` (e.g. `cargo test`) with one agent fix-up pass. Pre-existing base failures are detected rather than blamed on the agent
-- **⚡ 10x Faster** - Direct GitHub API via Octokit (no shell overhead)
+- **GitHub API** - Uses Octokit for API requests
 - **🔄 Parallel Execution** - Run up to 10 tasks concurrently with smart scheduling
 - **🎯 Domain-Aware** - Backend + Frontend run together, Backend + Backend don't
-- **🔒 Isolated Worktrees** - Each task gets its own directory and branch (zero conflicts)
+- **🔒 Isolated Worktrees** - Each task gets its own directory and branch
 - **🤖 Automatic PRs** - Creates pull requests with issue links and descriptions
 - **💰 Budget Tracking** - Proactive budget enforcement (checks BEFORE execution)
 - **🛡️ Circuit Breakers** - Prevents cascading failures with automatic recovery
@@ -28,17 +28,19 @@ Autoissue is a parallel AI code execution engine that transforms GitHub issues i
 
 ## 🚀 Quick Start
 
-### Installation
+### Run from source
+
+Use Node.js 22 or newer, Git, an authenticated GitHub CLI and at least one configured agent CLI (Codex or Claude Code).
+
+From the source checkout, install the locked dependencies and build the CLI. Link it locally if you want the `autoissue` command on your PATH.
 
 ```bash
-npm install -g @venin/autoissue
+npm ci
+npm run build
+npm link
 ```
 
-Or run directly with `npx`:
-
-```bash
-npx @venin/autoissue exec autoissue-1
-```
+Run the following commands in the target repository. Check the remote, base branch and budget before starting a run. The schema defaults `agent.yolo` to `true`. Set it to `false` in your configuration to retain agent permission checks.
 
 ### Basic Usage
 
@@ -169,13 +171,14 @@ Create `autoissue.config.json` in your project root:
     "prDraft": false
   },
   "agent": {
-    "model": "sonnet",
+    "engines": ["codex", "claude"],
+    "tier": "auto",
     "maxBudgetUsd": 5.0,
-    "yolo": true
+    "yolo": false
   },
   "maxTotalBudgetUsd": 50.0,
   "dashboard": {
-    "enabled": true,
+    "enabled": false,
     "port": 3030,
     "auth": {
       "enabled": false
@@ -189,7 +192,7 @@ Create `autoissue.config.json` in your project root:
 }
 ```
 
-**See [`autoissue.config.example.json`](./autoissue.config.example.json) for a complete example with authentication.**
+The [extended example](./autoissue.config.example.json) uses placeholder credentials and enables `agent.yolo`. Review these settings before use.
 
 ### Configuration Options
 
@@ -199,9 +202,10 @@ Create `autoissue.config.json` in your project root:
 | `project.baseBranch` | Base branch for PRs | `main` |
 | `executor.maxParallel` | Max concurrent tasks | `3` |
 | `executor.timeoutMinutes` | Task timeout | `30` |
-| `agent.model` | AI model (`opus`, `sonnet`, `haiku`) | `sonnet` |
+| `agent.tier` | Difficulty for model selection | `auto` |
+| `agent.engines` | Agent order | `["codex", "claude"]` |
 | `agent.claudeModels` | Claude model per difficulty: a name (`opus`, or a full ID such as `claude-opus-5-5`) or `{ "model", "effort" }` with effort `low` to `max` | `haiku` / `sonnet` / `opus`, no effort flag |
-| `agent.maxBudgetUsd` | Budget per task | `5.0` |
+| `agent.maxBudgetUsd` | Claude budget per task | `5.0` |
 | `maxTotalBudgetUsd` | Total session budget | `50.0` |
 | `dashboard.enabled` | Enable web dashboard | `false` |
 | `planner.enabled` | Enable planner mode | `true` |
@@ -300,38 +304,15 @@ Autoissue automatically classifies issues by domain for intelligent parallel sch
 
 ## 💰 Budget Management
 
-Autoissue 2.0 enforces budgets **BEFORE** task execution:
-
-### How It Works
-
-1. **Estimation** - Uses P90 of historical costs, or maxBudgetUsd if no history
-2. **Pre-check** - Validates budget BEFORE spawning agent
-3. **Tracking** - Records actual costs after execution
-4. **Enforcement** - Throws BudgetExceededError if limit reached
-
-### Configuration
+Set limits in `autoissue.config.json`. The per-task limit applies to Claude. Codex uses plan allowances and reports no per-call cost.
 
 ```json
 {
   "agent": {
-    "maxBudgetUsd": 5.0  // Per-task budget
+    "maxBudgetUsd": 5.0
   },
-  "maxTotalBudgetUsd": 50.0  // Session budget
+  "maxTotalBudgetUsd": 25.0
 }
-```
-
-### Example
-
-```bash
-# Set budget via environment variable
-export AUTOISSUE_MAX_BUDGET=25.00
-autoissue exec autoissue-1
-```
-
-If estimated cost exceeds budget, execution stops immediately:
-
-```
-❌ Error: Cannot afford 10 tasks: estimated $60.00 exceeds budget $25.00
 ```
 
 ## 🔄 Planner Mode
@@ -392,35 +373,9 @@ Failed tasks automatically retry with:
 - `crash` - Agent crash (retryable)
 - `network` - Network issue (retryable)
 
-## 📁 Project Structure
+## Project structure
 
-```
-autoissue/
-├── core/
-│   ├── executor.ts          # Main execution loop
-│   ├── scheduler.ts          # Sliding window scheduler
-│   ├── agent.ts              # Claude agent interface
-│   ├── worktree.ts           # Git worktree management
-│   ├── planner.ts            # Directive decomposition
-│   ├── budget-tracker.ts     # Budget enforcement
-│   ├── error-boundaries.ts   # Error handling & circuit breaker
-│   └── pr-manager.ts         # Pull request creation
-├── lib/
-│   ├── github-api.ts         # GitHub API client (Octokit)
-│   ├── github-client.ts      # Legacy GitHub client
-│   ├── domain-classifier.ts  # Domain classification
-│   ├── conflict-detector.ts  # File conflict detection
-│   ├── model-selector.ts     # AI model selection
-│   └── types.ts              # TypeScript types
-├── server/
-│   ├── dashboard.ts          # Real-time dashboard server
-│   └── API.md                # API documentation
-├── ui/
-│   └── cli-ui.tsx            # Terminal UI (React Ink)
-└── __tests__/
-    ├── e2e/                  # End-to-end tests
-    └── *.test.ts             # Unit tests
-```
+The [CLI](cli.ts) dispatches commands. The [configuration schemas](lib/types.ts) define defaults. See [agent engines](core/engines.ts) for model selection and the [dashboard](server/dashboard.ts) for HTTP routes.
 
 ## 🧪 Testing
 
@@ -435,29 +390,7 @@ npm test -- budget-tracker
 npm test -- --coverage
 
 # E2E tests (partial - some require real GitHub)
-npm test -- e2e
-```
-
-## 🚢 Performance
-
-### v2.0 Improvements Over v1.x
-
-| Metric | v1.x | v2.0 | Improvement |
-|--------|------|------|-------------|
-| GitHub API | `gh` CLI (shell) | Octokit (REST) | **10x faster** |
-| Conflict Detection | Naive O(n²) | LRU cached | **50-70% faster** |
-| Error Handling | Manual retry | Circuit breaker | **<1% cascading** |
-| Budget Checks | After execution | Before execution | **100% prevention** |
-
-### Benchmarks
-
-On a typical workload (10 issues, mixed domains):
-
-```
-GitHub API calls:    85ms (vs 850ms in v1.x)
-Conflict detection:  12ms (vs 40ms in v1.x)
-Budget validation:   <1ms (vs N/A in v1.x)
-Total overhead:      ~100ms (vs ~900ms in v1.x)
+npm run test:e2e
 ```
 
 ## 🔧 Troubleshooting
@@ -512,7 +445,7 @@ curl -u username:password http://localhost:3030/api/metrics
 ## 📚 Documentation
 
 - [API Reference](./server/API.md) - Complete REST API documentation
-- [COMPLETION_PLAN.md](./COMPLETION_PLAN.md) - Development roadmap and progress
+- [Original plan](./COMPLETION_PLAN.md) and [completion summary](./COMPLETION_SUMMARY.md) are historical. See [open issues](https://github.com/Venin-Client-Systems/autoissue/issues) for current work.
 - [autoissue.config.example.json](./autoissue.config.example.json) - Example configuration
 
 ## 🤝 Contributing

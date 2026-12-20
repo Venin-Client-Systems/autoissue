@@ -28,10 +28,10 @@ This project adheres to a Code of Conduct that all contributors are expected to 
 
 ### Prerequisites
 
-- **Node.js**: 20 or higher
+- **Node.js**: 22 or higher
 - **Git**: Latest stable version
 - **GitHub CLI**: For testing GitHub integration
-- **Claude Code CLI**: For testing agent integration
+- **Codex or Claude Code CLI**: For testing agent integration
 
 ### First Time Setup
 
@@ -43,7 +43,7 @@ This project adheres to a Code of Conduct that all contributors are expected to 
 
 2. **Install dependencies**
    ```bash
-   npm install
+   npm ci
    ```
 
 3. **Build the project**
@@ -81,7 +81,7 @@ This project adheres to a Code of Conduct that all contributors are expected to 
 
 No environment variables are required for development. Autoissue uses:
 - `gh` CLI for GitHub authentication
-- Claude Code CLI for agent execution
+- Codex or Claude Code CLI for agent execution
 
 ## Development Workflow
 
