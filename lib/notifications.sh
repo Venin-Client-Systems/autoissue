@@ -2,6 +2,13 @@
 # NOTIFICATION (Cross-platform)
 # ============================================
 
+# Show a macOS notification: text, then title. Both go in as arguments, never inside the script.
+# An issue title is written by other people, and inside the script it could run commands.
+macos_notification() {
+  command -v osascript &>/dev/null || return 0
+  osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title (item 2 of argv)' -e 'end run' -- "$1" "$2" &>/dev/null || true
+}
+
 notify_done() {
   local message="${1:-Ralphy has completed all tasks!}"
 
@@ -14,9 +21,7 @@ notify_done() {
   fi
 
   # macOS notification
-  if command -v osascript &>/dev/null; then
-    osascript -e "display notification \"$message\" with title \"Ralphy\"" 2>/dev/null || true
-  fi
+  macos_notification "$message" "Ralphy"
 
   # Linux (notify-send)
   if command -v notify-send &>/dev/null; then
@@ -41,9 +46,7 @@ notify_error() {
   if command -v afplay &>/dev/null; then
     afplay /System/Library/Sounds/Basso.aiff 2>/dev/null &
   fi
-  if command -v osascript &>/dev/null; then
-    osascript -e "display notification \"$message\" with title \"Ralphy - Error\"" 2>/dev/null || true
-  fi
+  macos_notification "$message" "Ralphy - Error"
 
   # Linux
   if command -v notify-send &>/dev/null; then
@@ -58,9 +61,7 @@ notify_task_done() {
   if command -v afplay &>/dev/null; then
     afplay /System/Library/Sounds/Pop.aiff 2>/dev/null &
   fi
-  if command -v osascript &>/dev/null; then
-    osascript -e "display notification \"$task_desc\" with title \"Ralphy - Issue Done\"" 2>/dev/null || true
-  fi
+  macos_notification "$task_desc" "Ralphy - Issue Done"
 
   # Linux
   if command -v notify-send &>/dev/null; then
@@ -76,9 +77,7 @@ notify_task_stuck() {
   if command -v afplay &>/dev/null; then
     afplay /System/Library/Sounds/Sosumi.aiff 2>/dev/null &
   fi
-  if command -v osascript &>/dev/null; then
-    osascript -e "display notification \"$task_desc (${elapsed_mins}m elapsed)\" with title \"Ralphy - Agent Stuck\"" 2>/dev/null || true
-  fi
+  macos_notification "$task_desc (${elapsed_mins}m elapsed)" "Ralphy - Agent Stuck"
 
   # Linux
   if command -v notify-send &>/dev/null; then
