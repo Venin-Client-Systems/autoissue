@@ -1,8 +1,8 @@
 # Session debriefs
 
-Latest: [2026-12-24](2026-12-24.md).
+Latest: [2026-12-25](2026-12-25.md).
 
-Previous: [2026-12-21](2026-12-21.md). Dates use Australia/Adelaide.
+Previous: [2026-12-24](2026-12-24.md), [2026-12-21](2026-12-21.md). Dates use Australia/Adelaide.
 
 Before substantive work, read the latest dated file, including every session entry, and `docs/AGENT_GUIDE.md`. Check the directory for a newer file if this link is stale. Verify the current branch, commit and working-tree status before treating historical evidence as current.
 
